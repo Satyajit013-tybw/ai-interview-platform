@@ -85,6 +85,7 @@ export default function InterviewSetupPage() {
         voiceEnabled,
         videoEnabled,
         confidenceMode,
+        strictMode, // Anti-cheating mode
       }
     });
     router.push(`/interview/${sessionId}`);
@@ -192,7 +193,6 @@ export default function InterviewSetupPage() {
               </label>
             </div>
 
-            {/* Confidence Mode Toggle */}
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', padding: '1rem', background: confidenceMode ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-glass)', borderRadius: 'var(--radius-md)', border: confidenceMode ? '1px solid var(--accent-success)' : '1px solid var(--border-color)', transition: 'all 0.2s' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, borderRadius: '50%', background: confidenceMode ? 'var(--accent-success)' : 'var(--bg-elevated)', color: confidenceMode ? 'white' : 'var(--text-muted)' }}>
                 <TrendingUp size={20} />
@@ -201,7 +201,19 @@ export default function InterviewSetupPage() {
                 <div style={{ fontWeight: 600, color: confidenceMode ? 'var(--accent-success)' : 'var(--text-primary)' }}>{t('Confidence Mode')}</div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{t('Gentle questions, no timer stress, encouraging feedback.')}</div>
               </div>
-              <input type="checkbox" checked={confidenceMode} onChange={() => setConfidenceMode(!confidenceMode)} style={{ width: 20, height: 20, accentColor: 'var(--accent-success)' }} />
+              <input type="checkbox" checked={confidenceMode} onChange={() => { setConfidenceMode(!confidenceMode); if (!confidenceMode) setStrictMode(false); }} style={{ width: 20, height: 20, accentColor: 'var(--accent-success)' }} />
+            </label>
+
+            {/* Strict Mode Toggle */}
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', padding: '1rem', background: strictMode ? 'rgba(239, 68, 68, 0.1)' : 'var(--bg-glass)', borderRadius: 'var(--radius-md)', border: strictMode ? '1px solid var(--accent-danger)' : '1px solid var(--border-color)', transition: 'all 0.2s' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, borderRadius: '50%', background: strictMode ? 'var(--accent-danger)' : 'var(--bg-elevated)', color: strictMode ? 'white' : 'var(--text-muted)' }}>
+                <ShieldAlert size={20} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600, color: strictMode ? 'var(--accent-danger)' : 'var(--text-primary)' }}>{t('Strict Mode')}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{t('Anti-cheating enabled: No copy/paste, no tab switching.')}</div>
+              </div>
+              <input type="checkbox" checked={strictMode} onChange={() => { setStrictMode(!strictMode); if (!strictMode) setConfidenceMode(false); }} style={{ width: 20, height: 20, accentColor: 'var(--accent-danger)' }} />
             </label>
           </div>
         </div>

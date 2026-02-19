@@ -213,9 +213,14 @@ export default function InterviewSessionPage() {
 
   const handleCheatAttempt = () => {
     if (sessionComplete) return;
-    setCheatAttempts(prev => prev + 1);
-    setShowCheatWarning(true);
-    setTimeout(() => setShowCheatWarning(false), 5000);
+
+    // In Strict Mode or Proctored Mode, we track heavily
+    if (config.strictMode || config.isProctored) {
+      setCheatAttempts(prev => prev + 1);
+      setShowCheatWarning(true);
+      playSiren(); // Alert sound
+      setTimeout(() => setShowCheatWarning(false), 5000);
+    }
   };
 
   const handleBodyLanguageUpdate = (status) => {
@@ -696,6 +701,18 @@ export default function InterviewSessionPage() {
                   placeholder={isListening ? t('Listening...') : t('Type your answer here, or use the Record button to speak...')}
                   value={typedAnswer}
                   onChange={(e) => setTypedAnswer(e.target.value)}
+                  onPaste={(e) => {
+                    if (config.strictMode || config.isProctored) {
+                      e.preventDefault();
+                      // Optional: Show toast "Paste disabled in Strict Mode"
+                      alert(t("Paste is disabled in Strict/Proctored Mode"));
+                    }
+                  }}
+                  onContextMenu={(e) => {
+                    if (config.strictMode || config.isProctored) {
+                      e.preventDefault();
+                    }
+                  }}
                 />
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1rem', alignItems: 'center' }}>
