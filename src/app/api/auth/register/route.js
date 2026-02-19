@@ -28,7 +28,7 @@ export async function POST(request) {
 
     // Admin Code Verification
     if (role === 'admin') {
-      const secret = process.env.ADMIN_SECRET || 'INTERVAI_ADMIN_2024'; // Fallback for dev
+      const secret = process.env.ADMIN_REGISTRATION_SECRET || 'INTERVAI_ADMIN_2024'; // Fallback for dev
       if (adminCode !== secret) {
         return NextResponse.json(
           { error: 'Invalid Admin Authorization Code' },

@@ -5,7 +5,9 @@ import { useApp } from '@/lib/store';
 import { useLanguage } from '@/lib/LanguageContext';
 import { categories, difficulties, careerTracks } from '@/data/questions';
 import { motion } from 'framer-motion';
-import { Play, Clock, HelpCircle, Zap, Settings, Mic, Video, Brain, ArrowRight, Globe, Cpu, Briefcase, Landmark, GraduationCap, Rocket, Laptop, Users, TrendingUp } from 'lucide-react';
+import { Play, Clock, HelpCircle, Zap, Settings, Mic, Video, Brain, ArrowRight, Globe, Cpu, Briefcase, Landmark, GraduationCap, Rocket, Laptop, Users, TrendingUp, ShieldAlert } from 'lucide-react';
+
+// ... (existing code)
 
 const languages = [
   { code: 'en-US', label: 'English (US)', flag: '🇺🇸' },
@@ -54,6 +56,7 @@ export default function InterviewSetupPage() {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [videoEnabled, setVideoEnabled] = useState(false);
   const [confidenceMode, setConfidenceMode] = useState(false);
+  const [strictMode, setStrictMode] = useState(false);
 
   // Sync with global language setting
   useEffect(() => {
@@ -88,6 +91,19 @@ export default function InterviewSetupPage() {
         strictMode, // Anti-cheating mode
       }
     });
+    // Persist to session storage for refresh safety
+    sessionStorage.setItem('currentInterview', JSON.stringify({
+      id: sessionId,
+      type: selectedTrack,
+      duration,
+      questionCount,
+      difficulty,
+      language,
+      voiceEnabled,
+      videoEnabled,
+      confidenceMode,
+      strictMode
+    }));
     router.push(`/interview/${sessionId}`);
   };
 

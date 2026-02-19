@@ -27,6 +27,10 @@ const JobPostSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Question',
     }],
+    strictMode: {
+        type: Boolean,
+        default: true
+    },
     candidates: [{
         userId: {
             type: mongoose.Schema.Types.ObjectId,

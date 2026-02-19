@@ -14,7 +14,28 @@ export default function InterviewSessionPage() {
   const router = useRouter();
   const { state, dispatch } = useApp();
   const { t } = useLanguage();
-  const config = state.currentInterview || { type: 'mixed', questionCount: 8, duration: 30, difficulty: 'Medium', language: 'en-US', voiceEnabled: true, videoEnabled: false };
+  // Config State (to handle refreshes and job updates)
+  const [sessionConfig, setSessionConfig] = useState(null);
+  const [loadingConfig, setLoadingConfig] = useState(true);
+
+  // Load config on mount
+  useEffect(() => {
+    if (state.currentInterview) {
+      setSessionConfig(state.currentInterview);
+      setLoadingConfig(false);
+    } else {
+      // Try session storage
+      const stored = sessionStorage.getItem('currentInterview');
+      if (stored) {
+        setSessionConfig(JSON.parse(stored));
+      }
+      setLoadingConfig(false);
+    }
+  }, [state.currentInterview]);
+
+  const config = sessionConfig || { type: 'mixed', questionCount: 8, duration: 30, difficulty: 'Medium', language: 'en-US', voiceEnabled: true, videoEnabled: false };
+
+  console.log("Active Config:", config);
 
   const [allQuestions, setAllQuestions] = useState([]);
   const [loadingQuestions, setLoadingQuestions] = useState(true);
@@ -62,13 +83,13 @@ export default function InterviewSessionPage() {
   } = useMediaDevices();
 
   // Filter questions based on config - memoized to prevent reshuffling on every render
-  // Filter questions based on config - memoized to prevent reshuffling on every render
   const sessionQuestions = useMemo(() => {
+    if (loadingConfig) return [];
+
     let qs = [...allQuestions];
-    const type = config.type; // This now holds the Track ID (e.g., 'engineering', 'mba')
+    const type = config.type;
 
     // Track to Filter Mapping
-    // We filter by 'industry' or 'role' or 'category' to get relevant questions
     if (type === 'general') {
       qs = qs.filter(q => q.category === 'Behavioral' || q.category === 'HR');
     } else if (type === 'engineering') {
@@ -89,22 +110,21 @@ export default function InterviewSessionPage() {
 
     if (config.difficulty !== 'All') qs = qs.filter(q => q.difficulty === config.difficulty);
 
-    // Confidence Mode: Prioritize Easy/Medium, avoid Hard if possible
+    // Confidence Mode: Prioritize Easy/Medium
     if (config.confidenceMode) {
       const easyQs = qs.filter(q => q.difficulty === 'Easy');
-      // If we have enough easy questions, use them. Otherwise mix with Medium.
       qs = easyQs.length >= (config.questionCount || 5) ? easyQs : qs.filter(q => q.difficulty !== 'Hard');
     }
 
-    // Recruitment Mode: Questions are fetched asynchronously, so we handle them differently
+    // Recruitment Mode: Questions are fetched asynchronously
     if (config.type === 'recruitment') {
-      return []; // Will be populated by effect
+      return [];
     }
 
     qs = qs.sort(() => Math.random() - 0.5).slice(0, config.questionCount || 8);
     return qs.length > 0 ? qs : allQuestions.slice(0, 5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.type, config.difficulty, config.questionCount, allQuestions]);
+  }, [config.type, config.difficulty, config.questionCount, allQuestions, loadingConfig]);
 
   // State for recruitment questions
   const [recruitmentQuestions, setRecruitmentQuestions] = useState([]);
@@ -112,37 +132,37 @@ export default function InterviewSessionPage() {
   // Combine standard session questions with recruitment questions
   const activeQuestions = config.type === 'recruitment' ? recruitmentQuestions : sessionQuestions;
 
-  // Fetch Recruitment Questions
+  // Fetch Recruitment Questions AND Job Config (StrictMode)
   useEffect(() => {
     if (config.type === 'recruitment' && config.jobId) {
-      const fetchJobQuestions = async () => {
+      const fetchJobDetails = async () => {
         try {
-          // In a real app, we'd have a specific endpoint for this, or use the job details
-          // For now, we'll assume we can fetch the job and its questions
-          // But wait, the job object in Admin API has 'questionSet' populated with objects
-          // We shouldn't use Admin API here. We need a public/user API for fetching job details.
-          // Let's create a quick valid questions set from the job ID if possible.
-          // Or better, let's assume the passed config might ALREADY have questions if we passed them?
-          // No, store is clean.
-          // Let's fetch the Admin Job endpoint (protected? yes).
-          // We need a candidate-facing endpoint `GET /api/jobs/:id`
-
-          // Temporary: fetch from admin (might fail if not admin). 
-          // actually, we need to create `api/jobs/[id]` for candidates.
-          // For this MVP step, let's just use the `allQuestions` as fallback or try to fetch.
-
+          // Assuming we have a public or candidate-accessible endpoint for the job
+          // For now, using the same flow. If the user is applying, they might need a specific endpoint.
+          // Using a hypothetical endpoint for fetching job details for the session
           const res = await fetch(`/api/jobs/${config.jobId}`);
           if (res.ok) {
             const job = await res.json();
+
+            // 1. Set Questions
             if (job.questionSet && job.questionSet.length > 0) {
-              setRecruitmentQuestions(job.questionSet);
+              setRecruitmentQuestions(job.questionSet); // Assuming populated
+            }
+
+            // 2. Enforce Strict Mode from Job Settings
+            if (job.strictMode) {
+              setSessionConfig(prev => ({
+                ...prev,
+                strictMode: true,
+                isProctored: true
+              }));
             }
           }
         } catch (e) {
-          console.error("Failed to load job questions", e);
+          console.error("Failed to load job details", e);
         }
       };
-      fetchJobQuestions();
+      fetchJobDetails();
     }
   }, [config.type, config.jobId]);
 
@@ -702,10 +722,11 @@ export default function InterviewSessionPage() {
                   value={typedAnswer}
                   onChange={(e) => setTypedAnswer(e.target.value)}
                   onPaste={(e) => {
-                    if (config.strictMode || config.isProctored) {
+                    const isStrict = config.strictMode === true || config.isProctored === true;
+                    if (isStrict) {
                       e.preventDefault();
-                      // Optional: Show toast "Paste disabled in Strict Mode"
                       alert(t("Paste is disabled in Strict/Proctored Mode"));
+                      return false;
                     }
                   }}
                   onContextMenu={(e) => {
@@ -719,9 +740,15 @@ export default function InterviewSessionPage() {
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                     {typedAnswer.trim().split(/\s+/).filter(w => w).length} {t('words')}
                   </div>
-                  <button className="btn btn-primary" onClick={submitAnswer} disabled={!typedAnswer.trim() || loadingFeedback}>
-                    <Send size={16} /> {loadingFeedback ? t('Analyzing...') : t('Submit & Get Feedback')}
-                  </button>
+                  {feedback ? (
+                    <button className="btn btn-primary" onClick={nextQuestion}>
+                      {t('Next Question')} <ChevronRight size={16} />
+                    </button>
+                  ) : (
+                    <button className="btn btn-primary" onClick={submitAnswer} disabled={!typedAnswer.trim() || loadingFeedback}>
+                      <Send size={16} /> {loadingFeedback ? t('Analyzing...') : t('Submit & Get Feedback')}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
