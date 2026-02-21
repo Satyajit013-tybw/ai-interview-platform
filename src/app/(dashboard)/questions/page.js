@@ -102,11 +102,12 @@ export default function QuestionsPage() {
       {/* Question List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
         {filtered.map((q, i) => {
-          const isBookmarked = state.bookmarkedQuestions.includes(q.id);
-          const isExpanded = expandedId === q.id;
+          const questionId = q.id || q._id;
+          const isBookmarked = state.bookmarkedQuestions.includes(questionId);
+          const isExpanded = expandedId === questionId;
           return (
             <motion.div
-              key={q.id}
+              key={questionId}
               className="glass-card"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -135,7 +136,7 @@ export default function QuestionsPage() {
                   </div>
                   <button
                     className="btn btn-ghost btn-icon"
-                    onClick={() => dispatch({ type: 'TOGGLE_BOOKMARK', payload: q.id })}
+                    onClick={() => dispatch({ type: 'TOGGLE_BOOKMARK', payload: questionId })}
                     style={{ color: isBookmarked ? 'var(--accent-warning)' : 'var(--text-muted)' }}
                   >
                     {isBookmarked ? <BookmarkCheck size={20} /> : <Bookmark size={20} />}
@@ -147,7 +148,7 @@ export default function QuestionsPage() {
               {q.answer && (
                 <div style={{ marginTop: '0.75rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem' }}>
                   <button
-                    onClick={() => setExpandedId(isExpanded ? null : q.id)}
+                    onClick={() => setExpandedId(isExpanded ? null : questionId)}
                     style={{
                       background: 'none',
                       border: 'none',

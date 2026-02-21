@@ -5,6 +5,10 @@ const JobPostSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    companyId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Company',
+    },
     roleTitle: {
         type: String,
         required: true,

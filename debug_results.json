@@ -1,0 +1,196 @@
+{
+  "companyCount": 10,
+  "jobCount": 10,
+  "companies": [
+    {
+      "_id": "699602a98e46e0959042f932",
+      "name": "Google",
+      "questionsCount": 4,
+      "questionsSample": [
+        {
+          "question": "Why Google?",
+          "answer": "Connect Google's mission (\"organize the world's information\") to your personal values. Mention specific products you're passionate about, recent innovations (AI/ML breakthroughs, sustainability efforts), and how the role aligns with your career goals. Show you've researched the team and projects. Example: \"I'm drawn to Google's commitment to making information universally accessible. Having used Google Cloud to scale my previous company's infrastructure, I experienced firsthand how your tools empower developers.\"",
+          "_id": "69973ca663e6521db2326f3e"
+        }
+      ],
+      "structure": "object"
+    },
+    {
+      "_id": "699602aa8e46e0959042f935",
+      "name": "Amazon",
+      "questionsCount": 3,
+      "questionsSample": [
+        {
+          "question": "Tell me about a time you disagreed with your manager",
+          "answer": "Maps to \"Have Backbone; Disagree and Commit.\" Describe a specific disagreement where you had data or conviction. Show: (1) You respectfully challenged with evidence, not emotion, (2) You listened to their perspective, (3) Once a decision was made, you committed fully regardless of outcome. Example: \"I disagreed with my manager's choice of vendor based on my analysis of total cost of ownership. I presented my data, we discussed trade-offs, and ultimately went with my recommendation, saving $200K annually. If they had decided differently, I would have committed and made it work.\"",
+          "_id": "69973ca763e6521db2326f47"
+        }
+      ],
+      "structure": "object"
+    },
+    {
+      "_id": "699602aa8e46e0959042f938",
+      "name": "Microsoft",
+      "questionsCount": 3,
+      "questionsSample": [
+        {
+          "question": "What does growth mindset mean to you?",
+          "answer": "Reference Satya Nadella's transformation of Microsoft's culture. Growth mindset (from Carol Dweck) means believing abilities can be developed through dedication and learning, not that they're fixed. Give a personal example: \"To me, growth mindset means embracing challenges as learning opportunities. When I struggled with distributed systems, instead of avoiding those projects, I took an online course, found a mentor, and volunteered for a microservices migration. I went from novice to leading the architecture within 8 months.\" Show you value learning from failure, seeking feedback, and helping others grow.",
+          "_id": "69973ca763e6521db2326f4f"
+        }
+      ],
+      "structure": "object"
+    },
+    {
+      "_id": "699602ab8e46e0959042f93b",
+      "name": "Meta",
+      "questionsCount": 3,
+      "questionsSample": [
+        {
+          "question": "Tell me about your most impactful project",
+          "answer": "Meta values massive-scale impact. Choose a project where you: (1) Define \"impact\" with metrics — users affected, revenue generated, efficiency gained, (2) Show you identified the high-impact opportunity proactively, (3) Moved fast — emphasize velocity and iteration, (4) Made bold decisions under uncertainty, (5) Delivered measurable results. Example: \"I redesigned our recommendation algorithm, improving click-through rate by 35% across 10M daily users. I identified the opportunity through A/B test analysis, proposed a bold architecture change, and shipped the MVP in 3 weeks with iterative improvements.\" Quantify everything.",
+          "_id": "69973ca763e6521db2326f57"
+        }
+      ],
+      "structure": "object"
+    },
+    {
+      "_id": "699602ab8e46e0959042f93e",
+      "name": "Apple",
+      "questionsCount": 3,
+      "questionsSample": [
+        {
+          "question": "What is your favorite Apple product and why?",
+          "answer": "Be genuine and specific — Apple interviewers can spot inauthenticity. Go beyond surface-level praise. Structure: (1) Name the product, (2) Describe the specific experience that made it stand out, (3) Analyze the design decisions that make it excellent, (4) Connect it to Apple's values. Example: \"My favorite is the Apple Watch. The haptic feedback for notifications is so subtle yet precise that it feels natural — you don't get the anxiety of a phone buzz. The health features literally saved my father's life when it detected an irregular heartbeat. It embodies Apple's philosophy of technology that serves people, not the other way around.\"",
+          "_id": "69973ca763e6521db2326f5f"
+        }
+      ],
+      "structure": "object"
+    },
+    {
+      "_id": "699602ac8e46e0959042f941",
+      "name": "JPMorgan Chase",
+      "questionsCount": 3,
+      "questionsSample": [
+        {
+          "question": "Walk me through a DCF",
+          "answer": "Demonstrate technical competence step by step: (1) Project free cash flows (FCF) for 5-10 years — Revenue growth → EBITDA → EBIT → NOPAT → add back D&A → subtract CapEx → adjust working capital, (2) Calculate terminal value using Gordon Growth Model (FCF × (1+g))/(WACC-g) or exit multiple method, (3) Determine WACC — cost of equity (CAPM: Rf + β(Rm-Rf)) and after-tax cost of debt, weighted by capital structure, (4) Discount all cash flows to present value, (5) Sum PV of projected FCFs + PV of terminal value = Enterprise Value, (6) Subtract net debt, add cash = Equity Value, (7) Divide by shares outstanding = implied share price. Always mention sensitivity analysis on key assumptions.",
+          "_id": "69973ca763e6521db2326f67"
+        }
+      ],
+      "structure": "object"
+    },
+    {
+      "_id": "699602ac8e46e0959042f944",
+      "name": "McKinsey & Company",
+      "questionsCount": 3,
+      "questionsSample": [
+        {
+          "question": "Estimate the market size for...",
+          "answer": "Use a top-down or bottom-up approach with clear assumptions: Example — \"Estimate the US market for electric scooter rentals.\" Bottom-up: (1) Target cities with suitable infrastructure: ~50 major US cities, (2) Average scooters per city: 5,000, (3) Rides per scooter per day: 4, (4) Revenue per ride: $5, (5) Operating days per year: 300 (weather), (6) Calculation: 50 × 5,000 × 4 × $5 × 300 = $1.5B. Always: state assumptions clearly, sanity-check your answer against known data, show sensitivity to key assumptions, and present a range rather than a single number.",
+          "_id": "69973ca863e6521db2326f6f"
+        }
+      ],
+      "structure": "object"
+    },
+    {
+      "_id": "699602ad8e46e0959042f947",
+      "name": "Deloitte",
+      "questionsCount": 3,
+      "questionsSample": [
+        {
+          "question": "Why consulting?",
+          "answer": "Show genuine motivation for the consulting lifestyle and impact: (1) Variety — \"I thrive on solving different problems across industries. Consulting offers exposure to diverse business challenges within months, not years,\" (2) Impact — \"I want to work on problems that shape entire organizations, from strategy to execution,\" (3) Learning — \"The steep learning curve and mentorship from experienced partners accelerates professional development faster than any other career path,\" (4) Why Deloitte specifically — mention their specific strengths (technology consulting, audit & assurance, human capital), any Deloitte professionals you've met, or their commitment to social impact. Don't just say \"I want to solve problems\" — everyone says that.",
+          "_id": "69973ca863e6521db2326f77"
+        }
+      ],
+      "structure": "object"
+    },
+    {
+      "_id": "6997482fed3abf2fc70cb4b9",
+      "name": "qlith",
+      "questionsCount": 0,
+      "questionsSample": [],
+      "structure": "N/A"
+    },
+    {
+      "_id": "699749b1ed3abf2fc70cb52b",
+      "name": "ioo",
+      "questionsCount": 0,
+      "questionsSample": [],
+      "structure": "N/A"
+    }
+  ],
+  "jobs": [
+    {
+      "_id": "69973ca663e6521db2326f44",
+      "roleTitle": "Google Software Engineer",
+      "companyId": "699602a98e46e0959042f932",
+      "companyIdType": "object",
+      "companyName": "Google"
+    },
+    {
+      "_id": "69973ca763e6521db2326f4c",
+      "roleTitle": "Amazon Software Engineer",
+      "companyId": "699602aa8e46e0959042f935",
+      "companyIdType": "object",
+      "companyName": "Amazon"
+    },
+    {
+      "_id": "69973ca763e6521db2326f54",
+      "roleTitle": "Microsoft Software Engineer",
+      "companyId": "699602aa8e46e0959042f938",
+      "companyIdType": "object",
+      "companyName": "Microsoft"
+    },
+    {
+      "_id": "69973ca763e6521db2326f5c",
+      "roleTitle": "Meta Software Engineer",
+      "companyId": "699602ab8e46e0959042f93b",
+      "companyIdType": "object",
+      "companyName": "Meta"
+    },
+    {
+      "_id": "69973ca763e6521db2326f64",
+      "roleTitle": "Apple Software Engineer",
+      "companyId": "699602ab8e46e0959042f93e",
+      "companyIdType": "object",
+      "companyName": "Apple"
+    },
+    {
+      "_id": "69973ca763e6521db2326f6c",
+      "roleTitle": "JPMorgan Chase Software Engineer",
+      "companyId": "699602ac8e46e0959042f941",
+      "companyIdType": "object",
+      "companyName": "JPMorgan Chase"
+    },
+    {
+      "_id": "69973ca863e6521db2326f74",
+      "roleTitle": "McKinsey & Company Software Engineer",
+      "companyId": "699602ac8e46e0959042f944",
+      "companyIdType": "object",
+      "companyName": "McKinsey & Company"
+    },
+    {
+      "_id": "69973ca863e6521db2326f7c",
+      "roleTitle": "Deloitte Software Engineer",
+      "companyId": "699602ad8e46e0959042f947",
+      "companyIdType": "object",
+      "companyName": "Deloitte"
+    },
+    {
+      "_id": "69974845ed3abf2fc70cb4d7",
+      "roleTitle": "software",
+      "companyId": "6997482fed3abf2fc70cb4b9",
+      "companyIdType": "object",
+      "companyName": "qlith"
+    },
+    {
+      "_id": "699749c3ed3abf2fc70cb549",
+      "roleTitle": "olk",
+      "companyId": "699749b1ed3abf2fc70cb52b",
+      "companyIdType": "object",
+      "companyName": "ioo"
+    }
+  ]
+}

@@ -3,6 +3,8 @@ import dbConnect from '@/lib/mongodb';
 import Question from '@/models/Question';
 import { verifyTokenEdge } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(req) {
     try {
         await dbConnect();

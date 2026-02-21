@@ -21,6 +21,11 @@ const UserSchema = new mongoose.Schema({
     minlength: [8, 'Password must be at least 8 characters'],
     select: false, // Don't include password in queries by default
   },
+  organizationId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Organization',
+    default: null, // Null means individual user
+  },
   targetRole: {
     type: String,
     default: '',
@@ -98,6 +103,27 @@ const UserSchema = new mongoose.Schema({
   joinedDate: {
     type: Date,
     default: Date.now,
+  },
+  bio: {
+    type: String,
+    default: '',
+    maxlength: [500, 'Bio cannot exceed 500 characters'],
+  },
+  location: {
+    type: String,
+    default: '',
+  },
+  linkedin: {
+    type: String,
+    default: '',
+  },
+  github: {
+    type: String,
+    default: '',
+  },
+  profilePicture: {
+    type: String, // Base64 string or URL
+    default: '',
   },
 }, {
   timestamps: true,

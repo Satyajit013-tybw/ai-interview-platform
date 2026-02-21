@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '@/lib/store';
 import { useLanguage } from '@/lib/LanguageContext';
 import { motion } from 'framer-motion';
@@ -10,15 +10,88 @@ export default function ProfilePage() {
   const { user } = state;
   const { t } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [form, setForm] = useState({
-    name: user.name, email: user.email, targetRole: user.targetRole,
-    experience: user.experienceLevel || 'Mid Level', bio: 'Aspiring software engineer passionate about building great products.',
-    location: 'San Francisco, CA', linkedin: '', github: '',
+    name: user.name || '',
+    email: user.email || '',
+    targetRole: user.targetRole || '',
+    experience: user.experienceLevel || 'Mid-Level',
+    bio: user.bio || '',
+    location: user.location || '',
+    linkedin: user.linkedin || '',
+    github: user.github || '',
   });
 
-  const handleSave = () => {
-    dispatch({ type: 'UPDATE_USER', payload: { name: form.name, email: form.email, targetRole: form.targetRole, experience: form.experience } });
-    setIsEditing(false);
+  // Update form when user state changes (e.g., initial load)
+  useEffect(() => {
+    setForm({
+      name: user.name || '',
+      email: user.email || '',
+      targetRole: user.targetRole || '',
+      experience: user.experienceLevel || 'Mid-Level',
+      bio: user.bio || '',
+      location: user.location || '',
+      linkedin: user.linkedin || '',
+      github: user.github || '',
+    });
+  }, [user]);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name,
+          targetRole: form.targetRole,
+          experienceLevel: form.experience,
+          bio: form.bio,
+          location: form.location,
+          linkedin: form.linkedin,
+          github: form.github,
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        dispatch({ type: 'UPDATE_USER', payload: data.user });
+        setIsEditing(false);
+      }
+    } catch (error) {
+      console.error('Failed to save profile', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (file.size > 500000) { // 500KB limit
+      alert('Image size must be less than 500KB');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      const base64String = reader.result;
+
+      // Optimistic update
+      dispatch({ type: 'UPDATE_USER', payload: { ...user, profilePicture: base64String } });
+
+      try {
+        await fetch('/api/auth/me', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profilePicture: base64String }),
+        });
+      } catch (error) {
+        console.error('Failed to upload image', error);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const levelProgress = ((user.xp % 500) / 500) * 100;
@@ -35,12 +108,17 @@ export default function ProfilePage() {
         <div>
           <div className="glass-card-accent" style={{ textAlign: 'center', marginBottom: 'var(--space-lg)' }}>
             <div style={{ position: 'relative', display: 'inline-block', marginBottom: '1rem' }}>
-              <div className="avatar" style={{ width: 96, height: 96, fontSize: '2rem', background: 'var(--gradient-primary)' }}>
-                {user.name.split(' ').map(n => n[0]).join('')}
+              <div className="avatar" style={{ width: 96, height: 96, fontSize: '2rem', background: 'var(--gradient-primary)', overflow: 'hidden' }}>
+                {user.profilePicture ? (
+                  <img src={user.profilePicture} alt={user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  user.name.split(' ').map(n => n[0]).join('')
+                )}
               </div>
-              <button style={{ position: 'absolute', bottom: 0, right: 0, width: 28, height: 28, borderRadius: '50%', background: 'var(--accent-primary)', border: 'none', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <label style={{ position: 'absolute', bottom: 0, right: 0, width: 28, height: 28, borderRadius: '50%', background: 'var(--accent-primary)', border: 'none', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Camera size={14} />
-              </button>
+                <input type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
+              </label>
             </div>
             <h2 style={{ fontWeight: 700, marginBottom: 4 }}>{user.name}</h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '0.75rem' }}>{user.targetRole}</p>
@@ -64,11 +142,11 @@ export default function ProfilePage() {
           <div className="glass-card-static">
             <h3 style={{ fontWeight: 600, marginBottom: '1rem', fontSize: '0.95rem' }}>Statistics</h3>
             {[
-              { icon: <Clock size={16} />, label: 'Member since', value: 'Jan 2026' },
-              { icon: <Target size={16} />, label: 'Avg Score', value: `${user.avgScore}%` },
+              { icon: <Clock size={16} />, label: 'Member since', value: new Date(user.joinedDate).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) },
+              { icon: <Target size={16} />, label: 'Avg Score', value: `${user.avgScore || 0}%` },
               { icon: <BookOpen size={16} />, label: 'Sessions', value: user.totalSessions },
               { icon: <Star size={16} />, label: 'XP Earned', value: user.xp.toLocaleString() },
-              { icon: <Award size={16} />, label: 'Achievements', value: `${state.unlockedAchievements.length}/25` },
+              { icon: <Award size={16} />, label: 'Achievements', value: `${user.unlockedAchievements?.length || 0}/25` },
             ].map((s, i) => (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 0', borderBottom: i < 4 ? '1px solid var(--border-color)' : 'none' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>{s.icon} {s.label}</span>
@@ -89,8 +167,9 @@ export default function ProfilePage() {
               <button
                 className={`btn ${isEditing ? 'btn-success' : 'btn-primary'}`}
                 onClick={isEditing ? handleSave : () => setIsEditing(true)}
+                disabled={isSaving}
               >
-                {isEditing ? <><Save size={18} /> {t('Save Changes')}</> : <><Edit3 size={18} /> {t('Edit Profile')}</>}
+                {isSaving ? 'Saving...' : (isEditing ? <><Save size={18} /> {t('Save Changes')}</> : <><Edit3 size={18} /> {t('Edit Profile')}</>)}
               </button>
             </div>
           </div>
@@ -102,7 +181,7 @@ export default function ProfilePage() {
             </div>
             <div className="input-group">
               <label>Email</label>
-              <input className="input" value={form.email} disabled={!isEditing} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <input className="input" value={form.email} disabled={true} style={{ opacity: 0.7 }} />
             </div>
             <div className="input-group">
               <label>Target Role</label>
@@ -111,11 +190,11 @@ export default function ProfilePage() {
             <div className="input-group">
               <label>Experience Level</label>
               <select className="input select" value={form.experience} disabled={!isEditing} onChange={(e) => setForm({ ...form, experience: e.target.value })}>
-                <option>Entry Level</option>
-                <option>Mid Level</option>
-                <option>Senior</option>
-                <option>Lead</option>
-                <option>Executive</option>
+                <option value="Entry Level">Entry Level</option>
+                <option value="Mid Level">Mid Level</option>
+                <option value="Senior">Senior</option>
+                <option value="Lead">Lead</option>
+                <option value="Executive">Executive</option>
               </select>
             </div>
             <div className="input-group">

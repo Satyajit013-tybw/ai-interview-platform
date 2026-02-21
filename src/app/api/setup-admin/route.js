@@ -8,7 +8,9 @@ export async function POST(request) {
         await dbConnect();
         const { secret, email, password, name } = await request.json();
 
-        if (secret !== 'admin-setup-secret') {
+        const adminSecret = process.env.ADMIN_REGISTRATION_SECRET || 'admin-setup-secret';
+
+        if (secret !== adminSecret) {
             return NextResponse.json({ error: 'Invalid secret' }, { status: 403 });
         }
 

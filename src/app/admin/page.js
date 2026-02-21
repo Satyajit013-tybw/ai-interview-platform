@@ -47,6 +47,52 @@ export default function AdminDashboard() {
                 <p className="text-secondary">Welcome back, Admin. Here's what's happening today.</p>
             </div>
 
+            {/* Organization Info Card */}
+            {stats?.organization && (
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="card"
+                    style={{
+                        padding: '1.5rem',
+                        marginBottom: '2rem',
+                        background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(15, 23, 42, 0.6) 100%)',
+                        border: '1px solid rgba(239, 68, 68, 0.2)',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '1.5rem'
+                    }}
+                >
+                    <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+                            <div style={{ padding: 8, background: 'rgba(239, 68, 68, 0.2)', borderRadius: 8 }}>
+                                <Briefcase size={20} color="#f87171" />
+                            </div>
+                            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>{stats.organization.name}</h2>
+                            <span className="badge badge-primary">Organization Admin</span>
+                        </div>
+                        <p className="text-secondary" style={{ fontSize: '0.9rem' }}>Manage your organization's students and settings.</p>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '2rem' }}>
+                        <div>
+                            <p style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 600, marginBottom: '0.25rem' }}>Student Join Code</p>
+                            <div style={{ fontSize: '1.25rem', fontFamily: 'monospace', fontWeight: 700, letterSpacing: 1, color: 'white', background: 'rgba(0,0,0,0.3)', padding: '0.25rem 0.75rem', borderRadius: 4 }}>
+                                {stats.organization.code}
+                            </div>
+                        </div>
+                        <div>
+                            <p style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 600, marginBottom: '0.25rem' }}>Admin Invite Code</p>
+                            <div style={{ fontSize: '1.25rem', fontFamily: 'monospace', fontWeight: 700, letterSpacing: 1, color: '#f87171', background: 'rgba(0,0,0,0.3)', padding: '0.25rem 0.75rem', borderRadius: 4 }}>
+                                {stats.organization.adminCode}
+                            </div>
+                        </div>
+                    </div>
+                </motion.div>
+            )}
+
             {/* Stats Grid */}
             <div style={{
                 display: 'grid',

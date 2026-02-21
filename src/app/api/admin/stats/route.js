@@ -16,25 +16,55 @@ export async function GET(req) {
 
         await dbConnect();
 
-        const totalUsers = await User.countDocuments({ role: 'student' });
-        const totalSessions = await Session.countDocuments();
-        const activeJobs = await JobPost.countDocuments({ status: 'Open' });
+        // --- Organization Filtering Logic ---
+        let userFilter = { role: 'student' };
+        let sessionFilter = {};
+        let organizationDetails = null;
 
-        // Calculate total cheat attempts across all sessions
+        if (userPayload.organizationId) {
+            userFilter.organizationId = userPayload.organizationId;
+
+            // Fetch Organization Details
+            // Use import here or require if top-level import is tricky with circular deps (though usually fine)
+            // But let's assume we can fetch it.
+            const Organization = require('@/models/Organization').default;
+            const org = await Organization.findById(userPayload.organizationId);
+            if (org) {
+                organizationDetails = {
+                    name: org.name,
+                    code: org.code,
+                    adminCode: org.adminCode
+                };
+            }
+
+            // For sessions, we need to find all users in this org first
+            // This might be heavy for huge orgs, but standard approach for MongoDB without lookup/join in every query
+            const orgUsers = await User.find({ organizationId: userPayload.organizationId }).select('_id');
+            const orgUserIds = orgUsers.map(u => u._id);
+            sessionFilter.userId = { $in: orgUserIds };
+        }
+        // -------------------------------------
+
+        const totalUsers = await User.countDocuments(userFilter);
+        const totalSessions = await Session.countDocuments(sessionFilter);
+        const activeJobs = await JobPost.countDocuments({ status: 'Open' }); // Jobs remain global for now
+
+        // Calculate total cheat attempts
         const cheatStats = await Session.aggregate([
+            { $match: sessionFilter }, // Apply filter
             { $group: { _id: null, totalCheats: { $sum: '$cheatAttempts' } } }
         ]);
         const totalCheatAttempts = cheatStats[0]?.totalCheats || 0;
 
         // Recent Activity (Last 5 sessions)
-        const recentActivity = await Session.find()
+        const recentActivity = await Session.find(sessionFilter)
             .sort({ createdAt: -1 })
             .limit(5)
             .populate('userId', 'name email')
             .lean();
 
         // Security Alerts (Sessions with cheats > 0)
-        const securityAlerts = await Session.find({ cheatAttempts: { $gt: 0 } })
+        const securityAlerts = await Session.find({ ...sessionFilter, cheatAttempts: { $gt: 0 } })
             .sort({ createdAt: -1 })
             .limit(5)
             .populate('userId', 'name email')
@@ -58,14 +88,12 @@ export async function GET(req) {
             cheats: session.cheatAttempts
         }));
 
-        // ... existing stats ...
-
         // 1. User Growth (Last 30 Days)
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
         const userGrowth = await User.aggregate([
-            { $match: { createdAt: { $gte: thirtyDaysAgo }, role: 'student' } },
+            { $match: { ...userFilter, createdAt: { $gte: thirtyDaysAgo } } }, // Apply user filter
             {
                 $group: {
                     _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
@@ -77,7 +105,7 @@ export async function GET(req) {
 
         // 2. Session Activity (Last 30 Days)
         const sessionActivity = await Session.aggregate([
-            { $match: { createdAt: { $gte: thirtyDaysAgo } } },
+            { $match: { ...sessionFilter, createdAt: { $gte: thirtyDaysAgo } } }, // Apply session filter
             {
                 $group: {
                     _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
@@ -90,6 +118,7 @@ export async function GET(req) {
 
         // 3. Score Distribution
         const scoreDistribution = await Session.aggregate([
+            { $match: sessionFilter }, // Apply filter
             {
                 $bucket: {
                     groupBy: "$score",
@@ -123,6 +152,7 @@ export async function GET(req) {
                 activeJobs,
                 totalCheatAttempts
             },
+            organization: organizationDetails,
             charts: {
                 userGrowth,
                 sessionActivity,

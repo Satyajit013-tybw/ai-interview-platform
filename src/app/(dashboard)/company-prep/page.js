@@ -1,18 +1,22 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useLanguage } from '@/lib/LanguageContext';
-import { companies } from '@/data/companies';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Building2, Star, BookOpen, Users, ArrowRight, ChevronDown, ChevronUp, CheckCircle, ExternalLink, Lightbulb, Zap } from 'lucide-react';
 
 export default function CompanyPrepPage() {
   const { t } = useLanguage();
+  const [companies, setCompanies] = useState([]); // Dynamic Data
+  const [loading, setLoading] = useState(true);
+
   const [search, setSearch] = useState('');
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
   const [expandedQIdx, setExpandedQIdx] = useState(null);
 
-  const filtered = useMemo(() => companies.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || c.industry.toLowerCase().includes(search.toLowerCase())), [search]);
+  // Job Simulator State
+  const [availableJobs, setAvailableJobs] = useState([]);
+  const [selectedJob, setSelectedJob] = useState(null);
 
   // Simulation State
   const [inSimulation, setInSimulation] = useState(false);
@@ -20,7 +24,52 @@ export default function CompanyPrepPage() {
   const [simScores, setSimScores] = useState({});
   const [showSimResult, setShowSimResult] = useState(false);
 
+  useEffect(() => {
+    fetchCompanies();
+  }, []);
+
+  useEffect(() => {
+    if (selectedCompany) {
+      fetchJobs(selectedCompany._id);
+    }
+  }, [selectedCompany]);
+
+  const fetchCompanies = async () => {
+    try {
+      const res = await fetch('/api/admin/companies', { cache: 'no-store' });
+      const data = await res.json();
+      if (data.success) {
+        console.log('[Frontend] Fetched companies:', data.companies);
+        setCompanies(data.companies);
+      }
+    } catch (error) {
+      console.error('Failed to fetch companies', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchJobs = async (companyId) => {
+    try {
+      console.log('[Frontend] Fetching jobs for companyId:', companyId);
+      const res = await fetch(`/api/admin/jobs?companyId=${companyId}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data.success) {
+        console.log('[Frontend] Fetched jobs:', data.jobs);
+        setAvailableJobs(data.jobs);
+        // Default to first job if available, else null
+        if (data.jobs.length > 0) setSelectedJob(data.jobs[0]);
+        else setSelectedJob(null);
+      }
+    } catch (error) {
+      console.error('Failed to fetch jobs', error);
+    }
+  };
+
+  const filtered = useMemo(() => companies.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || c.industry.toLowerCase().includes(search.toLowerCase())), [companies, search]);
+
   const startSimulation = () => {
+    if (!selectedJob) return alert('No simulation roles available for this company yet.');
     setInSimulation(true);
     setSimStep(0);
     setSimScores({});
@@ -28,10 +77,15 @@ export default function CompanyPrepPage() {
   };
 
   const handleSimAnswer = (score) => {
-    const roundName = selectedCompany.rounds[simStep];
+    // Determine the round/step name relative to company configuration
+    // If job has specific rounds separate from company, we'd use job.rounds. 
+    // Fallback to company rounds or generic steps.
+    const rounds = selectedCompany.rounds || ['Technical', 'Behavioral', 'System Design'];
+    const roundName = rounds[simStep] || `Round ${simStep + 1}`;
+
     setSimScores(prev => ({ ...prev, [roundName]: score }));
 
-    if (simStep < selectedCompany.rounds.length - 1) {
+    if (simStep < (rounds.length - 1)) {
       setSimStep(prev => prev + 1);
     } else {
       setShowSimResult(true);
@@ -48,6 +102,8 @@ export default function CompanyPrepPage() {
     const c = selectedCompany;
 
     if (inSimulation) {
+      const rounds = c.rounds || ['Technical', 'Behavioral', 'System Design'];
+
       if (showSimResult) {
         const finalScore = calculateTotalScore();
         let feedback = "Nice effort! Keep practicing.";
@@ -58,7 +114,7 @@ export default function CompanyPrepPage() {
           <div className="glass-card" style={{ maxWidth: 600, margin: '0 auto', textAlign: 'center', padding: '3rem' }}>
             <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🎉</div>
             <h2 className="heading-2">Simulation Complete!</h2>
-            <p className="text-secondary" style={{ marginBottom: '2rem' }}>Here is how you performed in the {c.name} mock interview.</p>
+            <p className="text-secondary" style={{ marginBottom: '2rem' }}>Here is how you performed in the {c.name} ({selectedJob?.roleTitle}) mock interview.</p>
 
             <div style={{ position: 'relative', width: 120, height: 120, margin: '0 auto 2rem' }}>
               <svg width="120" height="120" viewBox="0 0 120 120">
@@ -92,16 +148,16 @@ export default function CompanyPrepPage() {
         );
       }
 
-      const currentRound = c.rounds[simStep];
+      const currentRound = rounds[simStep] || `Round ${simStep + 1}`;
       return (
         <div className="glass-card" style={{ maxWidth: 700, margin: '0 auto', padding: '2rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
             <div>
-              <h2 className="heading-3">Round {simStep + 1}: {currentRound}</h2>
-              <p className="text-secondary">{c.name} Interview Process</p>
+              <h2 className="heading-3">{currentRound}</h2>
+              <p className="text-secondary">{c.name}: {selectedJob?.roleTitle}</p>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>Step {simStep + 1}/{c.rounds.length}</div>
+              <div style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>Step {simStep + 1}/{rounds.length}</div>
             </div>
           </div>
 
@@ -132,9 +188,6 @@ export default function CompanyPrepPage() {
               <span>Nailed It!</span>
             </button>
           </div>
-          <p className="text-secondary" style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.8rem' }}>
-            Note: In a real simulation, this would be an interactive AI conversation.
-          </p>
           <button className="btn btn-ghost" style={{ width: '100%', marginTop: '1rem' }} onClick={() => setInSimulation(false)}>Cancel Simulation</button>
         </div>
       );
@@ -144,15 +197,32 @@ export default function CompanyPrepPage() {
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: 'var(--space-2xl)' }}>
           <button className="btn btn-ghost btn-sm" onClick={() => { setSelectedCompany(null); setExpandedQIdx(null); }}>← Back</button>
-          <div style={{ fontSize: '2rem' }}>{c.logo}</div>
+          <div style={{ fontSize: '2rem' }}>{c.logo || '🏢'}</div>
           <div>
             <h1 className="page-title" style={{ marginBottom: 0 }}>{c.name}</h1>
             <span className="badge badge-primary">{c.industry}</span>
           </div>
-          <div style={{ marginLeft: 'auto' }}>
-            <button className="btn btn-primary" onClick={startSimulation}>
-              <Zap size={18} /> Start Simulation
-            </button>
+
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: '1rem' }}>
+            {availableJobs.length > 0 ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span className="text-secondary text-sm">Role:</span>
+                <select
+                  style={{ padding: '0.5rem', borderRadius: '6px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)' }}
+                  value={selectedJob?._id || ''}
+                  onChange={(e) => setSelectedJob(availableJobs.find(j => j._id === e.target.value))}
+                >
+                  {availableJobs.map(job => (
+                    <option key={job._id} value={job._id}>{job.roleTitle}</option>
+                  ))}
+                </select>
+                <button className="btn btn-primary" onClick={startSimulation}>
+                  <Zap size={18} /> Start Simulation
+                </button>
+              </div>
+            ) : (
+              <div className="badge badge-warning">No Simulations Available</div>
+            )}
           </div>
         </div>
 
@@ -170,7 +240,7 @@ export default function CompanyPrepPage() {
               <h3 style={{ fontWeight: 600, marginBottom: '1rem' }}>Culture & Values</h3>
               <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem', lineHeight: 1.7 }}>{c.culture}</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                {c.values.map((v, i) => <span key={i} className="badge badge-primary">{v}</span>)}
+                {c.values?.map((v, i) => <span key={i} className="badge badge-primary">{v}</span>)}
               </div>
             </div>
             <div className="glass-card-static">
@@ -180,11 +250,12 @@ export default function CompanyPrepPage() {
           </div>
         )}
 
+        {/* Keeping existing Tabs logic for Questions, Tips, Format - just verify data access */}
         {activeTab === 'questions' && (
           <div className="glass-card-static">
             <h3 style={{ fontWeight: 600, marginBottom: '1rem' }}>Common Interview Questions</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {c.commonQuestions.map((q, i) => {
+              {c.commonQuestions?.map((q, i) => {
                 const qText = typeof q === 'string' ? q : q.question;
                 const qAnswer = typeof q === 'string' ? null : q.answer;
                 const isExpanded = expandedQIdx === i;
@@ -194,55 +265,15 @@ export default function CompanyPrepPage() {
                       <div style={{ width: 28, height: 28, borderRadius: 7, background: 'var(--gradient-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', fontWeight: 700, flexShrink: 0 }}>{i + 1}</div>
                       <p style={{ fontWeight: 500, flex: 1 }}>{qText}</p>
                       {qAnswer && (
-                        <button
-                          onClick={() => setExpandedQIdx(isExpanded ? null : i)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.4rem',
-                            color: isExpanded ? 'var(--accent-primary)' : 'var(--text-secondary)',
-                            fontSize: '0.8rem',
-                            fontWeight: 600,
-                            padding: '0.35rem 0.75rem',
-                            borderRadius: 'var(--radius-sm)',
-                            transition: 'all 0.2s ease',
-                            flexShrink: 0,
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          <Lightbulb size={14} />
-                          {isExpanded ? 'Hide' : 'Answer'}
-                          {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                        <button onClick={() => setExpandedQIdx(isExpanded ? null : i)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', color: isExpanded ? 'var(--accent-primary)' : 'var(--text-secondary)', fontWeight: 600 }}>
+                          <Lightbulb size={14} /> {isExpanded ? 'Hide' : 'Answer'} {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                         </button>
                       )}
                     </div>
                     <AnimatePresence>
                       {isExpanded && qAnswer && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.25, ease: 'easeInOut' }}
-                          style={{ overflow: 'hidden' }}
-                        >
-                          <div style={{
-                            padding: '1rem 1.25rem',
-                            margin: '0 1rem 1rem',
-                            background: 'rgba(99, 102, 241, 0.06)',
-                            borderRadius: 'var(--radius-md)',
-                            border: '1px solid rgba(99, 102, 241, 0.15)',
-                            fontSize: '0.9rem',
-                            lineHeight: 1.7,
-                            color: 'var(--text-secondary)',
-                          }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem', color: 'var(--accent-primary)', fontWeight: 600, fontSize: '0.8rem' }}>
-                              <Lightbulb size={14} /> Sample Answer
-                            </div>
-                            {qAnswer}
-                          </div>
+                        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ overflow: 'hidden' }}>
+                          <div style={{ padding: '1rem', background: 'rgba(99, 102, 241, 0.06)', margin: '0 1rem 1rem', borderRadius: 'var(--radius-md)', color: 'var(--text-secondary)' }}>{qAnswer}</div>
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -256,8 +287,8 @@ export default function CompanyPrepPage() {
         {activeTab === 'tips' && (
           <div className="glass-card-static">
             <h3 style={{ fontWeight: 600, marginBottom: '1rem' }}>Interview Tips</h3>
-            {c.tips.map((tip, i) => (
-              <div key={i} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', padding: '0.75rem 0', borderBottom: i < c.tips.length - 1 ? '1px solid var(--border-color)' : 'none' }}>
+            {c.tips?.map((tip, i) => (
+              <div key={i} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', padding: '0.75rem 0', borderBottom: '1px solid var(--border-color)' }}>
                 <CheckCircle size={18} color="var(--accent-success)" />
                 <span style={{ color: 'var(--text-secondary)' }}>{tip}</span>
               </div>
@@ -269,7 +300,7 @@ export default function CompanyPrepPage() {
           <div className="glass-card-static">
             <h3 style={{ fontWeight: 600, marginBottom: '1rem' }}>Interview Rounds</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {c.rounds.map((round, i) => (
+              {c.rounds?.map((round, i) => (
                 <div key={i} style={{ display: 'flex', gap: '1rem', alignItems: 'center', padding: '1rem', background: 'var(--bg-glass)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
                   <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--gradient-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem', flexShrink: 0 }}>{i + 1}</div>
                   <span style={{ fontWeight: 500 }}>{round}</span>
@@ -285,7 +316,7 @@ export default function CompanyPrepPage() {
   return (
     <div>
       <div className="page-header">
-        <h1 className="page-title">{t('Company Prep')}</h1>
+        <h1 className="page-title">{t('Company Simulator')}</h1>
         <p className="page-subtitle">{t('Targeted preparation for top tech companies')}</p>
       </div>
 
@@ -294,32 +325,36 @@ export default function CompanyPrepPage() {
         <input placeholder="Search companies..." value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 'var(--space-lg)' }}>
-        {filtered.map((company, i) => (
-          <motion.div
-            key={company.id}
-            className="glass-card"
-            style={{ cursor: 'pointer' }}
-            onClick={() => setSelectedCompany(company)}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
-            whileHover={{ scale: 1.02 }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
-              <span style={{ fontSize: '2rem' }}>{company.logo}</span>
-              <div>
-                <h3 style={{ fontWeight: 600 }}>{company.name}</h3>
-                <span className="badge badge-info">{company.industry}</span>
+      {loading ? (
+        <div>Loading companies...</div>
+      ) : (
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 'var(--space-lg)' }}>
+          {filtered.map((company, i) => (
+            <motion.div
+              key={company._id}
+              className="glass-card"
+              style={{ cursor: 'pointer' }}
+              onClick={() => setSelectedCompany(company)}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.05 }}
+              whileHover={{ scale: 1.02 }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+                <span style={{ fontSize: '2rem' }}>{company.logo || '🏢'}</span>
+                <div>
+                  <h3 style={{ fontWeight: 600 }}>{company.name}</h3>
+                  <span className="badge badge-info">{company.industry}</span>
+                </div>
               </div>
-            </div>
-            <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1rem', lineHeight: 1.6 }}>{company.culture}</p>
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-              {company.values.slice(0, 3).map((v, vi) => <span key={vi} className="tag">{v}</span>)}
-            </div>
-          </motion.div>
-        ))}
-      </div>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1rem', lineHeight: 1.6 }}>{company.culture?.substring(0, 100)}...</p>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {company.values?.slice(0, 3).map((v, vi) => <span key={vi} className="tag">{v}</span>)}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

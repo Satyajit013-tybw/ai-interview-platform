@@ -38,6 +38,7 @@ const getIcon = (name) => {
 };
 
 const durations = [
+  { value: 5, label: '5 min', desc: 'Rapid fire' },
   { value: 15, label: '15 min', desc: 'Quick warmup' },
   { value: 30, label: '30 min', desc: 'Standard practice' },
   { value: 45, label: '45 min', desc: 'Deep practice' },
@@ -167,7 +168,7 @@ export default function InterviewSetupPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div className="input-group">
               <label>{t('Number of Questions')}</label>
-              <input type="number" className="input" min={3} max={20} value={questionCount} onChange={(e) => setQuestionCount(parseInt(e.target.value) || 5)} suppressHydrationWarning />
+              <input type="number" className="input" min={1} max={20} value={questionCount} onChange={(e) => setQuestionCount(parseInt(e.target.value) || 4)} suppressHydrationWarning />
             </div>
 
             <div className="input-group">

@@ -20,7 +20,8 @@ export default function JobsPage() {
             // PROD: Ideally separate endpoint or filter in backend
             const res = await fetch('/api/admin/jobs');
             const data = await res.json();
-            setJobs(data.filter(j => j.status === 'Open'));
+            const jobsList = data.jobs || (Array.isArray(data) ? data : []);
+            setJobs(jobsList.filter(j => j.status === 'Open'));
             setLoading(false);
         } catch (error) {
             console.error(error);

@@ -1,44 +1,72 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
+import mongoose from 'mongoose';
 import JobPost from '@/models/JobPost';
-import { verifyTokenEdge } from '@/lib/auth';
+import { getUserIdFromRequest } from '@/lib/auth';
+import User from '@/models/User';
 
-export async function GET(req) {
+export const dynamic = 'force-dynamic';
+
+async function isAdmin(request) {
+    const userId = getUserIdFromRequest(request);
+    if (!userId) return false;
+    await dbConnect();
+    const user = await User.findById(userId);
+    return user && user.role === 'admin';
+}
+
+export async function GET(request) {
     try {
         await dbConnect();
-        // Populate questions to show details if needed
-        const jobs = await JobPost.find()
-            .populate('questionSet', 'text category')
-            .populate('candidates.userId', 'name email contactNumber')
-            .sort({ createdAt: -1 });
+        const { searchParams } = new URL(request.url);
+        const companyId = searchParams.get('companyId');
 
-        return NextResponse.json(jobs);
+        let query = {};
+        if (companyId) {
+            // Explicitly cast to ObjectId to ensure matching
+            // Check if valid ObjectId first to avoid crash
+            if (mongoose.Types.ObjectId.isValid(companyId)) {
+                query.companyId = new mongoose.Types.ObjectId(companyId);
+            } else {
+                console.warn(`[API] Invalid companyId provided: ${companyId}`);
+                // Should we return empty or try string match? 
+                // If the schema is ObjectId, string match won't work usually.
+                // But let's fallback to just setting it if invalid, though it won't match anything.
+                query.companyId = companyId;
+            }
+        }
+
+        // Sort by createdAt descending (newest first) as requested
+        const jobs = await JobPost.find(query).sort({ createdAt: -1 });
+        console.log(`[API] Fetched ${jobs.length} jobs for query:`, query);
+        return NextResponse.json({ success: true, jobs });
     } catch (error) {
-        return NextResponse.json({ error: 'Server error' }, { status: 500 });
+        console.error('Fetch jobs error:', error);
+        return NextResponse.json({ error: 'Failed to fetch job roles' }, { status: 500 });
     }
 }
 
-export async function POST(req) {
+export async function POST(request) {
     try {
-        const token = req.cookies.get('token')?.value;
-        const userPayload = await verifyTokenEdge(token);
+        const isAd = await isAdmin(request);
+        if (!isAd) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-        if (!userPayload || userPayload.role !== 'admin') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        const body = await request.json();
+        await dbConnect();
+
+        // Basic validation
+        if (!body.companyId || !body.roleTitle) {
+            return NextResponse.json({ error: 'Company ID and Role Title are required' }, { status: 400 });
         }
 
-        await dbConnect();
-        const body = await req.json(); // { companyName, roleTitle, description, questionSetIds, ... }
-
-        const job = await JobPost.create({
+        const newJob = await JobPost.create({
             ...body,
-            createdBy: userPayload.id
+            createdAt: new Date(),
         });
 
-        return NextResponse.json(job, { status: 201 });
-
+        return NextResponse.json({ success: true, job: newJob });
     } catch (error) {
-        console.error('Create Job Error:', error);
-        return NextResponse.json({ error: 'Server error' }, { status: 500 });
+        console.error('Create job error:', error);
+        return NextResponse.json({ error: 'Failed to create job role' }, { status: 500 });
     }
 }

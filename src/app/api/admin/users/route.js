@@ -14,8 +14,14 @@ export async function GET(req) {
 
         await dbConnect();
 
+        // Filter by Organization if admin belongs to one
+        const query = { role: 'student' }; // Only fetch students
+        if (userPayload.organizationId) {
+            query.organizationId = userPayload.organizationId;
+        }
+
         // Get all users with their stats
-        const users = await User.find({}, '-password')
+        const users = await User.find(query, '-password')
             .sort({ createdAt: -1 })
             .lean();
 

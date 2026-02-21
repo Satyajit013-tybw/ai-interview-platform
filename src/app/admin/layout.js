@@ -62,14 +62,19 @@ export default function AdminLayout({ children }) {
                 </nav>
 
                 <div style={{ padding: '1rem', borderTop: '1px solid var(--border-color)' }}>
-                    <Link href="/dashboard" style={{
+                    <button onClick={async () => {
+                        await fetch('/api/auth/logout', { method: 'POST' });
+                        window.location.href = '/admin/login';
+                    }} style={{
                         display: 'flex', alignItems: 'center', gap: '0.75rem',
                         padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)',
-                        color: 'var(--text-secondary)', textDecoration: 'none'
+                        color: 'var(--text-secondary)', textDecoration: 'none',
+                        background: 'transparent', border: 'none', width: '100%',
+                        cursor: 'pointer', fontSize: '1rem'
                     }}>
                         <LogOut size={20} />
                         Exit Admin
-                    </Link>
+                    </button>
                 </div>
             </aside>
 

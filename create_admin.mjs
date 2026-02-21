@@ -1,8 +1,13 @@
 
 import http from 'http';
 
+import dotenv from 'dotenv';
+dotenv.config({ path: '.env.local' });
+
+const adminSecret = process.env.ADMIN_REGISTRATION_SECRET || 'admin-setup-secret';
+
 const data = JSON.stringify({
-    secret: 'admin-setup-secret',
+    secret: adminSecret,
     email: 'admin@example.com',
     password: 'admin123',
     name: 'Master Admin'

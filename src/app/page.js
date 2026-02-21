@@ -35,17 +35,37 @@ const testimonials = [
 export default function LandingPage() {
   const [activeTestimonial, setActiveTestimonial] = useState(0);
   const [splineLoaded, setSplineLoaded] = useState(false);
+  const [authStatus, setAuthStatus] = useState(null);
 
   useEffect(() => {
+    // Check if user is logged in
+    fetch('/api/auth/check')
+      .then(res => res.json())
+      .then(data => {
+        if (data.authenticated) setAuthStatus(data);
+      })
+      .catch(() => { });
+
     const timer = setInterval(() => {
       setActiveTestimonial(prev => (prev + 1) % testimonials.length);
     }, 5000);
     return () => clearInterval(timer);
   }, []);
 
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      setAuthStatus(null);
+      window.location.reload();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   return (
     <div style={{ position: 'relative', minHeight: '100vh', background: '#0a0e1a' }}>
       {/* Global 3D Background */}
+      {/* Global Background */}
       <div style={{
         position: 'fixed',
         inset: 0,
@@ -53,22 +73,46 @@ export default function LandingPage() {
         pointerEvents: 'none',
         background: '#0a0e1a',
       }}>
-        <iframe
-          src="https://my.spline.design/nexbotrobotcharacterconcept-M8LTq56e2TEt5WStGh67TR38/"
-          frameBorder="0"
-          width="100%"
-          height="100%"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            border: 'none',
-            background: 'transparent',
-            pointerEvents: 'auto',
-          }}
-          loading="lazy"
-        />
+        {/* Desktop 3D Scene - Hidden on Mobile */}
+        <div className="desktop-only" style={{ width: '100%', height: '100%', display: 'none' }}>
+          <iframe
+            src="https://my.spline.design/nexbotrobotcharacterconcept-M8LTq56e2TEt5WStGh67TR38/"
+            frameBorder="0"
+            width="100%"
+            height="100%"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              border: 'none',
+              background: 'transparent',
+              pointerEvents: 'auto',
+            }}
+            loading="lazy"
+          />
+        </div>
+
+        {/* Mobile Static Background */}
+        <div className="mobile-only" style={{ width: '100%', height: '100%', display: 'block', position: 'relative', overflow: 'hidden' }}>
+          <div className="mobile-robot-container">
+            {/* distinct-mobile-robot-image */}
+            <img src="/mobile-robot.png" alt="AI Robot" className="mobile-robot-img" onError={(e) => e.target.style.display = 'none'} />
+          </div>
+          <div style={{
+            position: 'absolute', inset: 0,
+            background: 'radial-gradient(circle at 50% 30%, rgba(99, 102, 241, 0.15), transparent 60%)'
+          }} />
+        </div>
+
+        {/* Global CSS to toggle visibility based on screen size */}
+        <style jsx global>{`
+          @media (min-width: 769px) {
+            .desktop-only { display: block !important; }
+            .mobile-only { display: none !important; }
+          }
+        `}</style>
+
         {/* Dark overlay for readability */}
         <div style={{
           position: 'absolute',
@@ -100,10 +144,25 @@ export default function LandingPage() {
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <Link href="/admin/login" className="btn btn-ghost" style={{ fontSize: '0.8rem', opacity: 0.7 }}>Admin</Link>
-            <div style={{ width: 1, height: 24, background: 'var(--border-color)' }}></div>
-            <Link href="/login" className="btn btn-ghost">Log In</Link>
-            <Link href="/register" className="btn btn-primary">Get Started Free</Link>
+            {authStatus ? (
+              <>
+                <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginRight: '0.5rem' }}>
+                  {authStatus.role === 'admin' ? 'Admin Session' : 'User Session'}
+                </span>
+                <Link href={authStatus.role === 'admin' ? "/admin" : "/dashboard"} className="btn" style={{ background: '#3b82f6', color: 'white', border: 'none' }}>
+                  Dashboard
+                </Link>
+                <button onClick={handleLogout} className="btn" style={{ background: 'rgba(2ef, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.5)' }}>
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link href="/admin/login" className="btn" style={{ background: '#ef4444', color: 'white', border: 'none' }}>Admin Login</Link>
+                <Link href="/login" className="btn" style={{ background: '#3b82f6', color: 'white', border: 'none' }}>User Login</Link>
+                <Link href="/register" className="btn" style={{ background: '#3b82f6', color: 'white', border: 'none' }}>User Sign Up</Link>
+              </>
+            )}
           </div>
         </nav>
 
@@ -130,12 +189,20 @@ export default function LandingPage() {
               Build confidence and land your dream job.
             </p>
             <div className="hero-buttons">
-              <Link href="/register" className="btn btn-primary btn-lg">
-                Start Practicing Free <ArrowRight size={18} />
-              </Link>
-              <Link href="/login" className="btn btn-secondary btn-lg">
-                Sign In
-              </Link>
+              {authStatus ? (
+                <Link href={authStatus.role === 'admin' ? "/admin" : "/dashboard"} className="btn btn-primary btn-lg">
+                  Go to Dashboard <ArrowRight size={18} />
+                </Link>
+              ) : (
+                <>
+                  <Link href="/register" className="btn btn-primary btn-lg">
+                    Start Practicing Free <ArrowRight size={18} />
+                  </Link>
+                  <Link href="/login" className="btn btn-secondary btn-lg">
+                    Sign In
+                  </Link>
+                </>
+              )}
             </div>
 
             <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center', gap: '1rem', fontSize: '0.875rem' }}>

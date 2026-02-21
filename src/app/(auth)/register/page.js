@@ -44,6 +44,7 @@ export default function RegisterPage() {
           password: form.password,
           targetRole: form.targetRole,
           experienceLevel: form.experience,
+          orgCode: form.orgCode,
         }),
       });
 
@@ -143,6 +144,14 @@ export default function RegisterPage() {
                   <option>Lead/Principal</option>
                   <option>Executive</option>
                 </select>
+              </div>
+
+              <div className="input-group">
+                <label>Organization Code (Optional)</label>
+                <div style={{ position: 'relative' }}>
+                  <Briefcase size={18} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                  <input type="text" className="input" style={{ paddingLeft: '2.5rem' }} placeholder="e.g. MIT-2024" value={form.orgCode || ''} onChange={(e) => update('orgCode', e.target.value)} />
+                </div>
               </div>
             </>
           )}

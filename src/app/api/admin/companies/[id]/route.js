@@ -1,45 +1,64 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import Company from '@/models/Company';
-import { verifyTokenEdge } from '@/lib/auth';
+import { getUserIdFromRequest } from '@/lib/auth';
+import User from '@/models/User';
 
-export async function PUT(req, { params }) {
+export const dynamic = 'force-dynamic';
+
+async function isAdmin(request) {
+    const userId = getUserIdFromRequest(request);
+    if (!userId) return false;
+    await dbConnect();
+    const user = await User.findById(userId);
+    return user && user.role === 'admin';
+}
+
+export async function PUT(request, { params }) {
     try {
-        const token = req.cookies.get('token')?.value;
-        const userPayload = await verifyTokenEdge(token);
+        const isAd = await isAdmin(request);
+        if (!isAd) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-        if (!userPayload || userPayload.role !== 'admin') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
+        const { id } = await params;
+        console.log(`[API] Updating company ${id}`);
 
-        const { id } = params;
-        const body = await req.json();
+        const body = await request.json();
         await dbConnect();
 
-        const company = await Company.findByIdAndUpdate(id, body, { new: true });
-        return NextResponse.json(company);
+        const updatedCompany = await Company.findByIdAndUpdate(
+            id,
+            { ...body },
+            { new: true, runValidators: true }
+        );
 
+        if (!updatedCompany) {
+            return NextResponse.json({ error: 'Company not found' }, { status: 404 });
+        }
+
+        return NextResponse.json({ success: true, company: updatedCompany });
     } catch (error) {
-        return NextResponse.json({ error: 'Server error' }, { status: 500 });
+        console.error('Update company error:', error);
+        return NextResponse.json({ error: 'Failed to update company' }, { status: 500 });
     }
 }
 
-export async function DELETE(req, { params }) {
+export async function DELETE(request, { params }) {
     try {
-        const token = req.cookies.get('token')?.value;
-        const userPayload = await verifyTokenEdge(token);
+        const isAd = await isAdmin(request);
+        if (!isAd) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-        if (!userPayload || userPayload.role !== 'admin') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        const { id } = params;
+        const { id } = await params;
         await dbConnect();
 
-        await Company.findByIdAndDelete(id);
-        return NextResponse.json({ message: 'Deleted successfully' });
+        const deletedCompany = await Company.findByIdAndDelete(id);
 
+        if (!deletedCompany) {
+            return NextResponse.json({ error: 'Company not found' }, { status: 404 });
+        }
+
+        return NextResponse.json({ success: true, message: 'Company deleted' });
     } catch (error) {
-        return NextResponse.json({ error: 'Server error' }, { status: 500 });
+        console.error('Delete company error:', error);
+        return NextResponse.json({ error: 'Failed to delete company' }, { status: 500 });
     }
 }

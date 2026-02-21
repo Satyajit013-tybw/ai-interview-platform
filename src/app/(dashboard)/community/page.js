@@ -38,26 +38,37 @@ export default function CommunityFeedPage() {
     const { t } = useLanguage();
     const { state } = useApp();
     const [posts, setPosts] = useState([]);
+    const [stats, setStats] = useState({ members: 0, postsToday: 0, activeNow: 0, successStories: 0 });
     const [loading, setLoading] = useState(true);
     const [activeFilter, setActiveFilter] = useState('All');
     const [newPost, setNewPost] = useState('');
 
-    // Fetch posts on mount
+    // Fetch posts and stats on mount
     useEffect(() => {
-        async function fetchPosts() {
+        async function fetchData() {
             try {
-                const res = await fetch('/api/community/posts');
-                if (res.ok) {
-                    const data = await res.json();
-                    setPosts(data);
+                const [postsRes, statsRes] = await Promise.all([
+                    fetch('/api/community/posts'),
+                    fetch('/api/community/stats')
+                ]);
+
+                if (postsRes.ok) {
+                    const postsData = await postsRes.json();
+                    setPosts(postsData);
+                }
+                if (statsRes.ok) {
+                    const statsData = await statsRes.json();
+                    if (statsData.success) {
+                        setStats(statsData.stats);
+                    }
                 }
             } catch (err) {
-                console.error("Failed to load posts", err);
+                console.error("Failed to load community data", err);
             } finally {
                 setLoading(false);
             }
         }
-        fetchPosts();
+        fetchData();
     }, []);
     const [showCompose, setShowCompose] = useState(false);
     const [commentInputs, setCommentInputs] = useState({});
@@ -185,10 +196,10 @@ export default function CommunityFeedPage() {
             {/* Stats Bar */}
             <div className="grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: 'var(--space-md)', marginBottom: 'var(--space-xl)' }}>
                 {[
-                    { icon: <Users size={20} />, label: 'Members', value: '2,847', color: '#6366f1' },
-                    { icon: <MessageCircle size={20} />, label: 'Posts Today', value: '124', color: '#06b6d4' },
-                    { icon: <TrendingUp size={20} />, label: 'Active Now', value: '89', color: '#10b981' },
-                    { icon: <Award size={20} />, label: 'Success Stories', value: '312', color: '#f59e0b' },
+                    { icon: <Users size={20} />, label: 'Members', value: stats.members.toLocaleString(), color: '#6366f1' },
+                    { icon: <MessageCircle size={20} />, label: 'Posts Today', value: stats.postsToday.toLocaleString(), color: '#06b6d4' },
+                    { icon: <TrendingUp size={20} />, label: 'Active Now', value: stats.activeNow.toLocaleString(), color: '#10b981' },
+                    { icon: <Award size={20} />, label: 'Success Stories', value: stats.successStories.toLocaleString(), color: '#f59e0b' },
                 ].map((stat, i) => (
                     <motion.div
                         key={stat.label}

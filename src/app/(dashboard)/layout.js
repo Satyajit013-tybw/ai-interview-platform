@@ -11,7 +11,7 @@ import {
   LayoutDashboard, HelpCircle, Mic, BarChart3, FileText, Building2,
   Calendar, MessageCircle, Users, Trophy, Medal, User, Settings,
   Zap, Bell, Search, Menu, X, ChevronRight, LogOut, Sun, Moon, History,
-  ClipboardCheck, Newspaper, Target, Lightbulb, Briefcase
+  ClipboardCheck, Newspaper, Target, Lightbulb, Briefcase, TrendingDown
 } from 'lucide-react';
 
 
@@ -22,6 +22,7 @@ const navItems = [
   { href: '/interview', icon: <Mic size={20} />, label: 'Practice Interview' },
   { href: '/history', icon: <History size={20} />, label: 'Interview History' },
   { href: '/analytics', icon: <BarChart3 size={20} />, label: 'Analytics' },
+  { href: '/weaknesses', icon: <TrendingDown size={20} />, label: 'Weakness Tracker' },
   { href: '/jobs', icon: <Briefcase size={20} />, label: 'Jobs' },
   { section: 'Tools' },
   { href: '/resume', icon: <FileText size={20} />, label: 'Resume Analysis' },
@@ -40,6 +41,7 @@ const navItems = [
   { section: 'Account' },
   { href: '/profile', icon: <User size={20} />, label: 'Profile' },
   { href: '/settings', icon: <Settings size={20} />, label: 'Settings' },
+  { href: '/admin/companies', icon: <Building2 size={20} />, label: 'Company Manager', adminOnly: true },
 ];
 
 export default function DashboardLayout({ children }) {
@@ -90,6 +92,8 @@ export default function DashboardLayout({ children }) {
 
         <nav className="sidebar-nav">
           {navItems.map((item, i) => {
+            if (item.adminOnly && state.user?.role !== 'admin') return null;
+
             if (item.section) {
               return (
                 <div key={i} className="sidebar-section">

@@ -8,7 +8,7 @@ import MeshGradient from '@/components/MeshGradient';
 
 export default function AdminRegisterPage() {
     const router = useRouter();
-    const [form, setForm] = useState({ name: '', email: '', password: '', adminCode: '' });
+    const [form, setForm] = useState({ name: '', email: '', password: '', adminCode: '', mode: 'create', orgName: '', joinCode: '' });
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -39,6 +39,8 @@ export default function AdminRegisterPage() {
                     password: form.password,
                     role: 'admin', // Requesting admin role
                     adminCode: form.adminCode,
+                    orgName: form.mode === 'create' ? form.orgName : undefined,
+                    joinCode: form.mode === 'join' ? form.joinCode : undefined,
                 }),
             });
 
@@ -144,16 +146,68 @@ export default function AdminRegisterPage() {
                         </div>
                     </div>
 
-                    {/* Admin Code Field */}
+                    {/* Organization Toggle */}
+                    <div style={{ display: 'flex', background: 'rgba(255,255,255,0.1)', padding: 4, borderRadius: 8, marginBottom: '1rem' }}>
+                        <button
+                            type="button"
+                            onClick={() => setForm(prev => ({ ...prev, mode: 'create', joinCode: '' }))}
+                            style={{ flex: 1, padding: '8px', borderRadius: 6, background: form.mode !== 'join' ? 'var(--accent-primary)' : 'transparent', border: 'none', color: 'white', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}
+                        >
+                            Create Organization
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setForm(prev => ({ ...prev, mode: 'join', orgName: '' }))}
+                            style={{ flex: 1, padding: '8px', borderRadius: 6, background: form.mode === 'join' ? 'var(--accent-primary)' : 'transparent', border: 'none', color: 'white', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}
+                        >
+                            Join Existing
+                        </button>
+                    </div>
+
+                    {form.mode === 'join' ? (
+                        <div className="input-group">
+                            <label style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.25rem' }}>Org Admin Join Code</label>
+                            <div style={{ position: 'relative' }}>
+                                <Key size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                                <input
+                                    type="text"
+                                    className="input"
+                                    style={{ paddingLeft: '2.75rem', height: 44 }}
+                                    placeholder="ADMIN-XXXXXX"
+                                    value={form.joinCode || ''}
+                                    onChange={(e) => update('joinCode', e.target.value)}
+                                    required
+                                />
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="input-group">
+                            <label style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.25rem' }}>Organization Name</label>
+                            <div style={{ position: 'relative' }}>
+                                <Shield size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                                <input
+                                    type="text"
+                                    className="input"
+                                    style={{ paddingLeft: '2.75rem', height: 44 }}
+                                    placeholder="My School / Company"
+                                    value={form.orgName || ''}
+                                    onChange={(e) => update('orgName', e.target.value)}
+                                    required
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Platform Secret (Always required for security) */}
                     <div className="input-group">
-                        <label style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.25rem', color: '#f87171' }}>Admin Secret Code</label>
+                        <label style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.25rem', color: '#f87171' }}>Platform Secret Code</label>
                         <div style={{ position: 'relative' }}>
                             <Key size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#f87171' }} />
                             <input
                                 type="password"
                                 className="input"
                                 style={{ paddingLeft: '2.75rem', height: 44, borderColor: 'rgba(239, 68, 68, 0.3)', background: 'rgba(239, 68, 68, 0.05)' }}
-                                placeholder="Enter secret code"
+                                placeholder="Master Key"
                                 value={form.adminCode}
                                 onChange={(e) => update('adminCode', e.target.value)}
                                 required

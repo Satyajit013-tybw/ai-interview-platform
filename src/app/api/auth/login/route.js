@@ -55,7 +55,11 @@ export async function POST(request) {
     await user.save();
 
     // Generate JWT
-    const token = signToken({ userId: user._id.toString(), role: user.role || 'student' });
+    const token = signToken({
+      userId: user._id.toString(),
+      role: user.role || 'student',
+      organizationId: user.organizationId
+    });
     console.log('Login: Token generated');
 
     const response = NextResponse.json({

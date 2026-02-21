@@ -166,7 +166,15 @@ export default function LoginPage() {
         </form>
 
         <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-          Don&apos;t have an account? <Link href="/register">Sign up free</Link>
+          {isAdminLogin ? (
+            <>
+              Need an admin account? <Link href="/admin/register" style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>Request Access</Link>
+            </>
+          ) : (
+            <>
+              Don&apos;t have an account? <Link href="/register" style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>Sign up free</Link>
+            </>
+          )}
         </p>
       </motion.div>
     </div>
